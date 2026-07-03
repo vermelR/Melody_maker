@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import './App.css'
 import PianoRoll from './components/PianoRoll'
 import { generateMelody, MOOD_LABELS, type GeneratedNote, type Mood } from './lib/generator'
-import { downloadMidiFile } from './lib/midi'
+import { buildMidiFile, downloadMidiFile } from './lib/midi'
 import { playMelody, stopMelody } from './lib/playback'
 import { NOTE_NAMES, PROGRESSIONS, SCALE_LABELS, type NoteName, type ScaleName } from './lib/theory'
 
@@ -58,6 +58,16 @@ function App() {
     if (notes.length === 0) return
     const filename = `melody-${root}${scale}-${bpm}bpm-${mood}`
     downloadMidiFile(notes, bpm, filename)
+  }
+
+  const isDesktopApp = typeof window !== 'undefined' && !!window.melodyApp
+
+  function handleDragStart(e: React.DragEvent) {
+    if (!window.melodyApp || notes.length === 0) return
+    // hand the drag over to the OS via Electron: it carries a real .mid file
+    e.preventDefault()
+    const bytes = buildMidiFile(notes, bpm)
+    window.melodyApp.dragMidi(bytes, `melody-${root}${scale}-${bpm}bpm-${mood}.mid`)
   }
 
   return (
@@ -182,6 +192,12 @@ function App() {
               Download .mid
             </button>
           </div>
+
+          {isDesktopApp && notes.length > 0 && (
+            <div className="drag-chip" draggable onDragStart={handleDragStart}>
+              <span className="drag-grip">⠿</span> Drag this MIDI clip into your DAW
+            </div>
+          )}
         </section>
 
         <section className="preview">

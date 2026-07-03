@@ -1,27 +1,46 @@
 {
   "name": "melody-maker",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Generate melodies and export MIDI files to drag into Ableton or Serato",
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "midi-writer-js": "^3.2.1",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "tone": "^15.1.22"
+    "preview": "vite preview",
+    "app:start": "npm run build && electron .",
+    "app:build": "npm run build && electron-builder --mac dmg zip --universal"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
+    "electron": "^43.0.0",
+    "electron-builder": "^26.15.3",
+    "midi-writer-js": "^3.2.1",
     "oxlint": "^1.71.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tone": "^15.1.22",
     "typescript": "~6.0.2",
-    "vite": "^8.1.1"
+    "vite": "^8.1.1",
+    "vite-plugin-singlefile": "^2.3.3"
+  },
+  "build": {
+    "appId": "com.melodymaker.app",
+    "productName": "AI Melody Maker",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.music"
+    }
   }
 }

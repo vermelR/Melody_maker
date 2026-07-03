@@ -108,6 +108,28 @@ button.accent {
   color: white;
 }
 
+.drag-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 14px;
+  cursor: grab;
+  user-select: none;
+}
+
+.drag-chip:active {
+  cursor: grabbing;
+}
+
+.drag-grip {
+  font-size: 16px;
+}
+
 .preview {
   background: var(--bg-panel);
   border: 1px solid var(--border);

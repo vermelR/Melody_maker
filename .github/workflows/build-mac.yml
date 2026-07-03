@@ -1,0 +1,40 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/ai-melody-midi-generator-8e3v1s
+      - main
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer
+        run: npm run build
+
+      - name: Package macOS app (universal DMG + zip)
+        run: npx electron-builder --mac dmg zip --universal
+        env:
+          # unsigned build — no Apple Developer certificate needed
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Melody-Maker-mac
+          path: |
+            release/*.dmg
+            release/*.zip
+          if-no-files-found: error
