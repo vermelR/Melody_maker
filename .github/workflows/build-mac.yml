@@ -25,7 +25,7 @@ jobs:
         run: npm run build
 
       - name: Package macOS app (universal DMG + zip)
-        run: npx electron-builder --mac dmg zip --universal
+        run: npx electron-builder --mac dmg zip --universal --publish never
         env:
           # unsigned build — no Apple Developer certificate needed
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
