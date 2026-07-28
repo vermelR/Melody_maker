@@ -2,6 +2,7 @@ import {
   buildScalePitches,
   chordTonePitchClasses,
   PROGRESSIONS,
+  SCALES,
   type NoteName,
   type ScaleName,
 } from './theory'
@@ -160,14 +161,20 @@ function degreeIndexFromChordTones(
   currentIdx: number,
   chordTonePCs: Set<number>,
   profile: MoodProfile,
-  preferChordTone: boolean
+  preferChordTone: boolean,
+  centerIdx: number,
+  scaleLen: number
 ): number {
-  const range = scalePitches.length
+  // Hold the melody to one octave either side of centre. The raw pitch array
+  // extends further above than below, so without an explicit symmetric window
+  // some seeds wander into a 2.5-octave span that no longer reads as a melody.
+  const lowBound = Math.max(0, centerIdx - scaleLen)
+  const highBound = Math.min(scalePitches.length - 1, centerIdx + scaleLen)
   const candidates: number[] = []
   const weights: number[] = []
   for (let leap = -profile.maxLeap; leap <= profile.maxLeap; leap++) {
     const idx = currentIdx + leap
-    if (idx < 0 || idx >= range) continue
+    if (idx < lowBound || idx > highBound) continue
     const pc = ((scalePitches[idx] % 12) + 12) % 12
     const isChordTone = chordTonePCs.has(pc)
     const stepWeight = leap === 0 ? 0.5 : 1 / Math.abs(leap)
@@ -178,10 +185,15 @@ function degreeIndexFromChordTones(
       : preferChordTone
         ? 0.3
         : 1
+    // Tonal gravity: without a restoring force the walk drifts off over a long
+    // phrase and sits in an unusably high register. Falls off with the square
+    // of the distance (in octaves) from the melody's centre.
+    const octavesOut = Math.abs(idx - centerIdx) / scaleLen
+    const gravity = 1 / (1 + octavesOut * octavesOut * 3)
     candidates.push(idx)
-    weights.push(stepWeight * toneWeight)
+    weights.push(stepWeight * toneWeight * gravity)
   }
-  if (candidates.length === 0) return currentIdx
+  if (candidates.length === 0) return Math.max(lowBound, Math.min(highBound, currentIdx))
   return weightedChoice(rand, candidates, weights)
 }
 
@@ -205,13 +217,20 @@ export function generateMelody(opts: GenerateOptions): GeneratedNote[] {
 
   const rand = mulberry32(seed)
   const profile = MOOD_PROFILES[mood]
-  const scalePitches = buildScalePitches(root, scale, octave, 3)
+  // Span one octave either side of the chosen octave so it reads as the centre
+  // of the melody, not its floor — otherwise the walk starts ~1.5 octaves above
+  // what was picked and can run off the top of the MIDI range.
+  const scalePitches = buildScalePitches(root, scale, octave - 1, 3)
 
   const progression = PROGRESSIONS[progressionName] ?? []
   const notes: GeneratedNote[] = []
 
-  // Start near the middle of the available range for natural contour.
-  let currentIdx = Math.floor(scalePitches.length / 2)
+  // Start on the root of the chosen octave (the middle band of the three),
+  // leaving room to move an octave in either direction. This is also the
+  // centre the melody is pulled back toward as it wanders.
+  const scaleLen: number = SCALES[scale].length
+  const centerIdx = scaleLen
+  let currentIdx: number = centerIdx
 
   const phraseBars = Math.min(2, bars)
   const totalPhrases = Math.ceil(bars / phraseBars)
@@ -246,9 +265,10 @@ export function generateMelody(opts: GenerateOptions): GeneratedNote[] {
             currentIdx + jitter,
             chordTonePCs,
             profile,
-            isStrongBeat || slotIdx === 0
+            isStrongBeat || slotIdx === 0,
+            centerIdx,
+            scaleLen
           )
-          currentIdx = Math.max(0, Math.min(scalePitches.length - 1, currentIdx))
 
           const [vMin, vMax] = profile.velocityRange
           const accentBoost = isStrongBeat ? 0.08 : 0
